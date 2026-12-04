@@ -304,10 +304,13 @@ FSCSS transforms shorthand syntax into valid CSS, making your styles:
 
 ## Ecosystem
 
-- VS Code Extension (syntax + snippets)
-- FSCSS Modules
+- [VS Code Extension](https://github.com/Figsh/fscss-vscode-extension) (syntax + snippets + intelligence)
+- [Acode plugin](https://github.com/Figsh/fscss-acode-plugin) 
+- [FSCSS Modules](https://fscss.devtem.org/libraries) 
 - CLI Compiler
 - Browser Runtime
+- [Browser IDE](https://fscss.devtem.org/ide)
+- [xfcmd CLI](https://github.com/fscss-ttr/xfcmd)
 
 ---
 Check out [st-core.fscss](https://github.com/fscss-ttr/st-core.fscss) 
