@@ -1,6 +1,6 @@
 # FSCSS
 
-**FSCSS (Figured Shorthand Cascading Style Sheets)** is a lightweight, modern CSS preprocessor that extends CSS with shorthand utilities, variables, functions, and advanced transformations.
+**FSCSS (Figured Shorthand Cascading Style Sheets)** is a lightweight, modern CSS preprocessor that extends CSS with shorthand utilities, modules, variables, functions, and advanced transformations.
 
 It is designed to make styling faster, reusable, and expressive — without losing standard CSS compatibility.
 
@@ -105,12 +105,12 @@ pattern(0.6: "rounded primary button", `
 
 ```css
 pattern(0.6: "rounded primary button with color: white, bg: red", `
-background: @match(background:?\s([#\w\d-_]+)) @match(bg:?\s([#\w\d-_]+));
+bg: @match(background:?\s([#\w\d-_]+)) @match(bg:?\s([#\w\d-_]+));
 color: @match(color:?\s([#\w\d-_]+)) @match(text:?\s([#\w\d-_]+));
-border-radius: 25px;
+rounded: 25px;
 padding: 10px 20px;
 border: 2px solid;
-font-weight: 700;
+fw: 700;
 `)
 ```
 Use
@@ -143,15 +143,121 @@ Use
 **Variables & Dynamic Values**
 
 - `$var` → standard variables
-- `str()` → inline expandable text variables
+- `str()` → custom text mapping
 - fallback operator → `$/var || fallback`
+- fallback chains → `$/a || $/b || literal`
+
 ```css
 $color: red;
+$brand: #0af;
 
 .box{
   color: $color!;
+  bg: $/missing || blue;
 }
 ```
+
+**Fallback chains**
+
+Chains are read left to right. The first defined variable wins, otherwise the first literal is used. Each property is emitted exactly once, so no duplicate declarations and no raw `$/missing` leaking into the output.
+
+```css
+$accent: $/missing || $/brand;
+
+.btn{
+  color: $/brand || red;
+  background: $/missing || $/brand || black;
+  border-color: $/nope || $/nada || gray !important;
+  width: calc($/gap || 4px + 2px);
+}
+```
+Compiles to:
+```css
+$accent: #0af;
+
+.btn{
+  color: #0af;
+  background: #0af;
+  border-color: gray !important;
+  width: calc(4px + 2px);
+}
+```
+
+- Works in declarations too (`$accent: $/missing || $/brand;`)
+- `!important` is kept on whichever value wins
+- Block-scoped variables are checked before global ones
+- A required variable (`$/name!`) should not have a fallback, a warning is logged
+- If every variable in a chain is undefined and there is no literal, the first one is left as is, it will compile to css custom properties var(--...) so you can also get normal css custom properties with $... 
+- Rules written on a single line (`.a { color: $/x || red; }`) are not processed yet
+
+---
+
+**Color Ranges: `hex()`**
+
+- `hex(start - end, count)` → generates `count` hex colors from a numeric range
+- `hex(start - end, count, mode)` → pick how the steps behave
+
+| Mode | Behavior |
+|------|----------|
+| `even` | Smooth, uniform steps (default). Same range always gives the same colors |
+| `jitter` | Uneven steps with slight saturation and lightness drift. Still repeatable |
+| `random` | Same as `jitter`, but different on every compile |
+
+```css
+.palette{
+  --even: hex(150 - 200, 6);
+  --jitter: hex(220 - 300, 6, jitter);
+  --random: hex(300 67, 10, random);
+  --negative: hex(-40 - -10, 6);
+}
+```
+can also generate in an array:
+
+```css
+@arr colors[hex(200 - 56, 10)] /* it is now an array: @arr.colors[4] ... */
+```
+
+Each call compiles to a comma-separated list of 6-digit uppercase hex colors.
+
+- The numbers drive the hue, so every range gets its own palette (no fixed color categories)
+- A wide range sweeps across more hues, a narrow range gives a tonal palette
+- Negative numbers work, and the separator can be `-` or a space
+- Start and end can be in any order
+
+---
+
+**SVG Data URIs: `uri()`**
+
+- uri('<svg...') → converts inline SVG into a safe `data:image/svg+xml` URI
+- Accepts backticks, double quotes, or single quotes around the SVG
+- Adds `xmlns` automatically if missing
+- Collapses whitespace and encodes only what breaks CSS data URIs (`#`, `<`, `>`, `%`, quotes, and a few others), so the output stays readable
+- Non-ASCII characters become UTF-8 percent escapes
+
+```css
+.icon{
+  width: 100px;
+  height: 100px;
+  background-image: url("uri(`<svg viewBox="0 0 100 100">
+    <circle cx="50" cy="50" r="40" fill="#0af"/>
+  </svg>`)");
+}
+```
+Compiles to:
+```css
+.icon{
+  width: 100px;
+  height: 100px;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox=%220 0 100 100%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Ccircle cx=%2250%22 cy=%2250%22 r=%2240%22 fill=%22%230af%22/%3E%3C/svg%3E");
+}
+```
+
+Tips:
+
+- Always add a `viewBox` (or `width` and `height`), otherwise the SVG renders at the default 300x150 size
+- With `mask-image`, only the alpha channel matters, so colors are ignored. Give the element a `background` so the mask has something to reveal, and use `stop-opacity` for fades
+- Add `mask-size: contain` and `mask-repeat: no-repeat` so the mask does not tile or crop
+
 ---
 
 **Arrays/list & Data Handling**
@@ -167,6 +273,7 @@ $color: red;
   background: @random(@arr.colors);
 }
 ```
+
 ---
 
 **Shorthand & Utilities**
@@ -279,12 +386,8 @@ xfscss.reboot();
 **Or:**
 ```html
 <style>
-@import(exec("style.fscss"))
-</style>
-```
-**Or:**
-```css
 @import((*) from "style.fscss")
+</style>
 ```
 
 > Use "defer" or "async" when loading the script.
@@ -305,19 +408,19 @@ FSCSS transforms shorthand syntax into valid CSS, making your styles:
 ## Ecosystem
 
 - [VS Code Extension](https://github.com/Figsh/fscss-vscode-extension) (syntax + snippets + intelligence)
-- [Acode plugin](https://github.com/Figsh/fscss-acode-plugin) 
+- [Acode Plugin](https://github.com/Figsh/fscss-acode-plugin) 
 - [FSCSS Modules](https://fscss.devtem.org/libraries) 
 - CLI Compiler
 - Browser Runtime
 - [Browser IDE](https://fscss.devtem.org/ide)
 - [xfcmd CLI](https://github.com/fscss-ttr/xfcmd)
-
+- [Modules Repo](https://github.com/fscss-ttr/FSCSS)
+  
 ---
-Check out [st-core.fscss](https://github.com/fscss-ttr/st-core.fscss) 
 
-Learn More
+**Website**
 
-https://fscss.devtem.org/
+### https://fscss.devtem.org/
 
 ---
 

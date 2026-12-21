@@ -1,4 +1,4 @@
-@import((*) from "style.fscss") 
+@import((*) from "./examples/style.fscss") 
 
 @import((
 flex-x, 
@@ -6,7 +6,7 @@ flex-wrap-center as fx-wc,
 flex-responsive as fx-r
 ) from flex-control/fscss)
 
-@import((mr as mirr) from "style.fscss")
+@import((mr as mirr) from "./examples/style.fscss")
 
 @arr colors[#1E2783, #8C29B2, #C41348]
 
@@ -30,4 +30,46 @@ rounded primary button
 } 
 
 
+/* v1.2.7 test */
 
+str(box-size, `
+      size: $/size || 200px;
+      `)
+  
+  .box{
+    $cl: green;
+    box-size
+    bg: linear-gradient(to bottom, hex(200 - 300, 12));
+    border: 2px solid $cl;
+    
+  }
+  @arr hex[hex(12 - 50, 5)]
+  .icon {
+  $dir: 100;
+  width: 100px;
+  height: 100px;
+  background: linear-gradient(135deg, @arr.hex!.list);
+  mask-image: url('uri('<svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 $dir! $dir!">
+      <defs>
+        <linearGradient id="g">
+          <stop offset="0" stop-color="@arr.hex[2]"/>
+          <stop offset="1" stop-color="black"/>
+        </linearGradient>
+      </defs>
+      <path
+        d="M50 5 L95 95 H5 Z"
+        fill="url(#g)"
+        stroke="white"
+        stroke-width="2"
+      />
+  </svg>')');
+  
+  mask-repeat: no-repeat;
+  mask-size: contain;
+}
+  .b{
+    size: 200px;
+    border: 2px solid $cl || red;
+  }
