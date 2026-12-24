@@ -38,7 +38,7 @@ jobs:
           languages-type: "radar"
         env:
           PROVCHART_API_KEY: ${{ secrets.PROVCHART_API_KEY }}
-          INPUT_LANGUAGES_TYPE: "radar"
+          INPUT_LANGUAGES_TYPE: "hbar"
           INPUT_OVERVIEW_TYPE: "area"
 
       
