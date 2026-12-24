@@ -35,7 +35,7 @@ jobs:
         with:
           api-key: ${{ secrets.PROVCHART_API_KEY }}
           overview-type: "bar"
-          languages-type: "radar"
+          languages-type: "hbar"
         env:
           PROVCHART_API_KEY: ${{ secrets.PROVCHART_API_KEY }}
           INPUT_LANGUAGES_TYPE: "hbar"
