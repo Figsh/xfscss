@@ -1,63 +1,56 @@
-name: ProvChart - generate repo stats
+name: Repo stats charts
 
 on:
+  schedule:
+    - cron: "0 8 * * 0"
   workflow_dispatch:
 
 permissions:
   contents: write
 
+# Prevent concurrent chart runs from racing to push.
 concurrency:
-  group: provchart-charts-main
+  group: repo-stats-charts
   cancel-in-progress: false
 
 jobs:
   charts:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
-          ref: main
           fetch-depth: 0
 
-      - name: Check secret is non-empty
+      - name: Check secret
         env:
           KEY: ${{ secrets.PROVCHART_API_KEY }}
         run: |
           if [ -z "$KEY" ]; then
-            echo "::error::secrets.PROVCHART_API_KEY is empty for this repo"
-            echo "Create a Repository secret named exactly PROVCHART_API_KEY"
+            echo "::error::PROVCHART_API_KEY is empty"
             exit 1
           fi
-          echo "Secret length: ${#KEY} (OK, value not printed)"
+          echo "Secret OK (length ${#KEY})"
 
-      - name: Generate SVGs
-        uses: fscss-ttr/provchart-readme-action@v1.0.3
+      - uses: fscss-ttr/provchart-repo-stats@v1.3
         with:
           api-key: ${{ secrets.PROVCHART_API_KEY }}
+          overview-type: "bar"
+          languages-type: "radar"
         env:
           PROVCHART_API_KEY: ${{ secrets.PROVCHART_API_KEY }}
-          INPUT_CONFIG: .provchart/charts.json
-          INPUT_OUTPUT_DIR: docs/charts
+          INPUT_LANGUAGES_TYPE: "radar"
+          INPUT_OVERVIEW_TYPE: "area"
 
-      - name: Synchronize generated charts with main
-        shell: bash
+      
+      - name: Sync with remote
         run: |
-          git add -- docs/charts/*.svg
-
-          if git diff --cached --quiet; then
-            echo "No chart changes to commit."
-            exit 0
-          fi
-
-          git stash push -m "provchart-generated" -- docs/charts/
+          git stash push -m "Generated chart changes"
           git fetch origin main
-          git reset --hard origin/main
+          git rebase origin/main
           git stash pop
 
-      - name: Commit generated charts
-        uses: stefanzweifel/git-auto-commit-action@v5
+
+      - uses: stefanzweifel/git-auto-commit-action@v5
         with:
-          commit_message: "chore: update generated ProvChart SVGs"
+          commit_message: "chore: update repo stats charts"
           file_pattern: "docs/charts/*.svg"
